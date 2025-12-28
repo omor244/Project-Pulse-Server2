@@ -55,6 +55,7 @@ async function run() {
   const db = client.db("Project-Plus")
   const usersCollection = db.collection("users")
   const projectsCollection = db.collection("Projects")
+  const clientfeedbackColl = db.collection("Client_Feedback")
   try {
 
     app.post('/users', async (req, res) => {
@@ -79,6 +80,15 @@ async function run() {
 
       res.send(result)
     })
+
+    app.get('/user', async (req, res) => {
+      
+      const email = req.query.email 
+      const query = { email: email } 
+      const result = await usersCollection.findOne(query)
+
+      res.send(result)
+    } )
 
 
 
@@ -112,7 +122,7 @@ async function run() {
       try {
         const query = { risk_level: "High" };
 
-        const result = await projectsCollection.find(query).toArray();
+        const result = await projectsCollection.find({risk_level:"High"}).toArray();
         res.send(result);
       } catch (error) {
         res.status(500).send({ message: "Error fetching risk projects" });
@@ -132,7 +142,53 @@ async function run() {
       res.send(result);
     });
 
+    app.patch('/project/:id', async (req, res) => {
+      const id = req.params.id 
+      const data = req.body 
+      
+      const query = { _id: new ObjectId(id) }
+ 
+      const updatedDec = {
+        $set: {
+          risk_level: data.risk_level, 
+          progress: data.progress
+        }
+      }
 
+    
+
+      const result = await projectsCollection.updateOne(query, updatedDec)
+      
+      res.send(result)
+    })
+
+    app.get('/employee/check-in', async (req, res) => {
+      const email = req.query.email;
+      if (!email) {
+        return res.status(400).send({ message: "Email required" });
+      }
+      const query = {employee_email: email }
+      const result = await clientfeedbackColl.find(query).toArray();
+      res.send(result);
+    });
+
+    app.post('/feedback', async (req, res) => {
+         
+
+      const data = req.body 
+      const result = await clientfeedbackColl.insertOne(data)
+      res.send(result)
+    })
+
+    app.delete('/feedback/:id', async (req, res) => {
+         
+          const id = req.params.id 
+           const query = {_id: new ObjectId(id)}
+      const result = await clientfeedbackColl.deleteOne(query)
+      res.send(result)
+    })
+
+  
 
 
 
